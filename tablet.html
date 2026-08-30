@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Baltazar Pizzeria</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0e0e;--surface:#181818;--card:#202020;--card2:#272727;--accent:#e8310a;--accent2:#ff6b3d;--gold:#f5c842;--green:#25D366;--text:#f0ece4;--muted:#888;--border:#2e2e2e;--radius:11px;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;touch-action:manipulation;}
+button,.pizza-card,.food-card,.size-pill,.extra-item,.drink-item,.table-btn,.cat-tab,.qty-btn{user-select:none;-webkit-user-select:none;}
+input,textarea{-webkit-user-select:text;user-select:text;}
+button{touch-action:manipulation;}
+.rotate-hint{display:none;position:fixed;inset:0;z-index:9999;background:#0e0e0e;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;}
+.rotate-hint .ricon{font-size:52px;animation:spin 2s ease-in-out infinite;}
+@keyframes spin{0%,100%{transform:rotate(0deg)}50%{transform:rotate(90deg)}}
+@media(orientation:portrait){.rotate-hint{display:flex;}}
+.app-shell{display:grid;grid-template-columns:260px 1fr 300px;grid-template-rows:88px 1fr;height:100vh;overflow:hidden;}
+.topbar{grid-column:1/-1;background:var(--surface);border-bottom:2px solid var(--accent);display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:16px;}
+.topbar-brand{display:flex;align-items:center;gap:12px;}
+.topbar-logo{width:80px;height:80px;object-fit:contain;filter:drop-shadow(0 2px 12px rgba(0,0,0,.8));}
+.topbar-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;color:#fff;letter-spacing:2px;}
+.topbar-sub{font-size:10px;color:var(--accent);letter-spacing:3px;font-weight:700;}
+.topbar-center{flex:1;display:flex;justify-content:center;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.fb-dot{width:8px;height:8px;border-radius:50%;background:#555;flex-shrink:0;transition:background .3s;}
+.fb-dot.on{background:var(--green);box-shadow:0 0 6px var(--green);}
+.fb-label{font-size:11px;color:var(--muted);}
+.sidebar-left{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;overflow-y:auto;gap:14px;}
+.sidebar-section-title{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;padding:0 4px;}
+.table-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.table-btn{background:var(--card);border:2px solid var(--border);border-radius:12px;color:var(--text);font-family:'Playfair Display',serif;font-size:24px;font-weight:900;padding:16px 6px 12px;min-height:64px;cursor:pointer;transition:all .18s;text-align:center;line-height:1;}
+.table-btn::before{content:'🪑';font-size:12px;display:block;margin-bottom:3px;}
+.table-btn:hover{border-color:var(--accent2);background:rgba(232,49,10,.08);}
+.table-btn.selected{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 0 18px rgba(232,49,10,.5);transform:scale(1.05);}
+.table-selected-label{font-size:11px;color:var(--muted);text-align:center;padding:4px 0;min-height:18px;}
+.table-selected-label.chosen{color:var(--gold);font-weight:700;}
+.main-content{overflow-y:auto;background:var(--bg);display:flex;flex-direction:column;}
+.cat-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.cat-tabs::-webkit-scrollbar{display:none;}
+.cat-tab{flex:1 0 auto;min-width:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 10px;border:none;background:transparent;color:var(--muted);font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;min-height:58px;}
+.cat-tab .cat-tab-icon{font-size:19px;line-height:1;}
+.cat-tab:active{background:rgba(232,49,10,.08);}
+.cat-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(232,49,10,.06);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.pizza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:10px;}
+.pizza-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:border-color .2s,transform .15s;display:flex;flex-direction:column;}
+.pizza-card:hover{border-color:var(--accent2);transform:translateY(-2px);}
+.pizza-card.active{border-color:var(--accent);}
+.pizza-img-wrap{width:100%;aspect-ratio:1/1;overflow:hidden;background:var(--card2);flex-shrink:0;}
+.pizza-img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease;}
+.pizza-card:hover .pizza-img{transform:scale(1.06);}
+.pizza-emoji-wrap{width:100%;aspect-ratio:1/1;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:38px;}
+.pizza-body{padding:7px 8px 8px;flex:1;display:flex;flex-direction:column;gap:5px;}
+.pizza-name{font-weight:700;font-size:11.5px;line-height:1.25;color:var(--text);}
+.pizza-name-ar{font-size:9.5px;color:var(--muted);}
+.size-pills{display:flex;gap:5px;flex-wrap:wrap;}
+.size-pill{flex:1;min-width:60px;min-height:44px;padding:8px 4px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--muted);font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:all .18s;line-height:1.3;}
+.size-pill:hover{border-color:var(--accent2);color:var(--text);background:rgba(255,107,61,.08);}
+.size-pill.chosen{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 2px 10px rgba(232,49,10,.4);}
+.size-price{display:block;font-size:11px;font-weight:900;color:var(--gold);margin-top:2px;}
+.size-pill.chosen .size-price{color:#ffe9a0;}
+.pizza-controls-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.add-to-order-btn{width:100%;min-height:44px;padding:10px;background:rgba(37,211,102,.12);border:1.5px solid #25D366;border-radius:10px;color:#25D366;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;}
+.add-to-order-btn:hover,.add-to-order-btn:active{background:#25D366;color:#fff;}
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding:10px;}
+.food-card{background:var(--card);border:2px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s,transform .15s;display:flex;flex-direction:column;}
+.food-card:hover{border-color:var(--accent2);transform:translateY(-2px);}
+.food-card.active{border-color:var(--accent);}
+.food-img-wrap{width:100%;aspect-ratio:1/1;overflow:hidden;background:var(--card2);}
+.food-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
+.food-card:hover .food-img-wrap img{transform:scale(1.05);}
+.food-emoji-wrap{width:100%;aspect-ratio:1/1;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:36px;}
+.food-body{padding:7px 8px 8px;flex:1;display:flex;flex-direction:column;gap:5px;}
+.food-name{font-weight:700;font-size:11.5px;line-height:1.25;}
+.food-name-ar{font-size:9.5px;color:var(--muted);}
+.section-block{padding:0 16px 16px;}
+.section-label{font-family:'Playfair Display',serif;font-size:16px;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:8px;padding-top:14px;}
+.extras-row{display:flex;flex-direction:column;gap:7px;}
+.extra-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;min-height:48px;cursor:pointer;transition:all .2s;}
+.extra-item:hover{border-color:var(--accent2);}
+.extra-item.checked{border-color:var(--accent);background:rgba(232,49,10,.08);}
+.extra-item input{display:none;}
+.extra-left{font-size:13px;display:flex;align-items:center;gap:7px;}
+.extra-right{display:flex;align-items:center;gap:7px;}
+.extra-price-tag{color:var(--gold);font-size:12px;font-weight:900;background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.25);border-radius:6px;padding:2px 7px;}
+.check-icon{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .2s;}
+.extra-item.checked .check-icon{background:var(--accent);border-color:var(--accent);}
+.drinks-subtitle{font-size:12px;color:var(--muted);margin-bottom:7px;margin-top:10px;}
+.drinks-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.drink-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px;}
+.drink-name{font-size:12px;}
+.drink-right{display:flex;align-items:center;gap:8px;}
+.drink-price{color:var(--gold);font-size:12px;font-weight:900;background:rgba(245,200,66,.12);border:1px solid rgba(245,200,66,.3);border-radius:6px;padding:1px 6px;}
+.note-textarea{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;outline:none;resize:none;min-height:70px;}
+.note-textarea:focus{border-color:var(--accent);}
+.sidebar-right{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.order-panel-head{padding:14px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.order-panel-title{font-family:'Playfair Display',serif;font-size:16px;color:var(--accent);}
+.order-panel-body{flex:1;overflow-y:auto;padding:10px 14px;}
+.order-empty{text-align:center;color:var(--muted);font-size:12px;padding:30px 0;}
+.order-panel-foot{padding:12px 14px 14px;border-top:1px solid var(--border);flex-shrink:0;}
+.order-line{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.order-line:last-child{border-bottom:none;}
+.ol-name{flex:1;line-height:1.4;color:var(--text);}
+.ol-size{color:var(--muted);font-size:10px;}
+.ol-price{color:var(--gold);font-weight:700;white-space:nowrap;}
+.ol-qty{background:var(--accent);color:white;font-size:10px;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.ol-remove{background:none;border:none;color:#555;font-size:14px;cursor:pointer;padding:0 2px;line-height:1;flex-shrink:0;transition:color .15s;}
+.ol-remove:hover{color:var(--accent);}
+.total-block{margin-bottom:10px;}
+.total-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;}
+.total-main-row{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;}
+.total-lbl{font-size:14px;font-weight:700;}
+.total-amount{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--gold);}
+.btn-confirm{width:100%;min-height:50px;border:none;padding:13px;background:var(--accent);color:white;font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;border-radius:12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;}
+.btn-confirm:hover,.btn-confirm:active{background:#c5280a;}
+.qty-control{display:flex;align-items:center;gap:6px;}
+.qty-btn{width:34px;height:34px;border-radius:50%;border:none;background:var(--card2);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;line-height:1;}
+.qty-btn:hover,.qty-btn:active{background:var(--accent);}
+.qty-num{min-width:20px;text-align:center;font-weight:700;font-size:14px;}
+.offer-box{background:rgba(232,49,10,.12);border:1px solid var(--accent);border-radius:8px;padding:7px 10px;text-align:center;color:var(--gold);font-size:11px;font-weight:700;display:none;margin-bottom:8px;}
+.tracker-wrap{display:none;margin-top:10px;}
+.tracker-wrap.show{display:block;}
+.tracker-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 10px;}
+.tracker-title{font-size:10px;color:var(--muted);margin-bottom:10px;text-align:center;letter-spacing:1px;}
+.tracker-title span{color:var(--gold);font-weight:700;}
+.tracker-steps{display:flex;align-items:center;justify-content:space-between;position:relative;}
+.tracker-line{position:absolute;top:14px;left:14px;right:14px;height:2px;background:var(--border);z-index:0;}
+.tracker-line-fill{position:absolute;top:14px;left:14px;height:2px;background:var(--accent);z-index:1;width:0;transition:width .6s ease;}
+.tracker-step{display:flex;flex-direction:column;align-items:center;gap:4px;z-index:2;flex:1;}
+.step-dot{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .4s;}
+.step-dot.active{border-color:var(--accent);background:var(--accent);box-shadow:0 0 10px rgba(232,49,10,.5);}
+.step-dot.done{border-color:#22c55e;background:#22c55e;}
+@keyframes stepPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,49,10,.4)}50%{box-shadow:0 0 0 7px rgba(232,49,10,0)}}
+.step-dot.pulse{animation:stepPulse 1.2s ease infinite;}
+.step-lbl{font-size:9px;color:var(--muted);text-align:center;line-height:1.3;}
+.step-lbl.active{color:var(--accent);font-weight:700;}
+.step-lbl.done{color:#22c55e;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border-radius:20px;border:1px solid var(--border);width:100%;max-width:420px;padding:24px 20px;max-height:85vh;overflow-y:auto;}
+.modal h3{font-family:'Playfair Display',serif;font-size:18px;margin-bottom:14px;color:var(--gold);text-align:center;}
+.order-summary{background:var(--card);border-radius:10px;padding:12px;font-size:12px;line-height:2;margin-bottom:14px;color:var(--text);white-space:pre-line;}
+.modal-btns-grid{display:flex;flex-direction:column;gap:8px;}
+.modal-pay-btn{border:none;padding:13px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
+.modal-pay-btn:hover{opacity:.88;}
+.modal-cancel-btn{background:var(--card);color:var(--muted);border:1px solid var(--border);padding:10px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;width:100%;margin-top:4px;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card);border:1px solid var(--accent);color:var(--text);padding:10px 20px;border-radius:30px;font-size:13px;z-index:200;transition:transform .3s ease;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px;}
+  .sauce-chip { display:inline-flex;align-items:center;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:3px 8px;font-size:10px;cursor:pointer;transition:all .2s;user-select:none; }
+  .sauce-chip input { display:none; }
+</style>
+</head>
+<body>
+<div class="rotate-hint">
+  <div class="ricon">📱</div>
+  <strong>دوّر الشاشة أفقياً</strong>
+  <p>هذه الصفحة مصممة للعرض الأفقي<br>Please rotate your device to landscape</p>
+</div>
+<div class="app-shell">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <img class="topbar-logo" src="https://baltazarerbil.com/images/logo2.png" alt="Baltazar">
+      <div>
+        <div class="topbar-title">BALTAZAR</div>
+        <div class="topbar-sub">PIZZERIA 🇸🇪</div>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <span style="font-size:12px;color:var(--muted);">Erbil — Parkview — Beside View Market</span>
+    </div>
+    <div class="topbar-right">
+      <div class="fb-dot" id="fbDot"></div>
+      <span class="fb-label" id="wsStatus">Connecting...</span>
+    </div>
+  </div>
+  <div class="sidebar-left">
+    <div class="sidebar-section-title">🍽️ اختر طاولتك</div>
+    <div class="table-grid" id="tablePicker">
+      <button class="table-btn" data-table="1">1</button>
+      <button class="table-btn" data-table="2">2</button>
+      <button class="table-btn" data-table="3">3</button>
+      <button class="table-btn" data-table="4">4</button>
+      <button class="table-btn" data-table="5">5</button>
+      <button class="table-btn" data-table="6">6</button>
+      <button class="table-btn" data-table="7">7</button>
+      <button class="table-btn" data-table="8">8</button>
+    </div>
+    <div class="table-selected-label" id="tableSelectedLabel">لم يتم الاختيار بعد</div>
+    <input type="hidden" id="tableNo" value="">
+    <div class="tracker-wrap" id="trackerWrap">
+      <div class="tracker-card">
+        <div class="tracker-title">📋 Table <span id="trackerTable">—</span></div>
+        <div class="tracker-steps">
+          <div class="tracker-line"></div>
+          <div class="tracker-line-fill" id="trackerLineFill"></div>
+          <div class="tracker-step"><div class="step-dot" id="dot0">📋</div><div class="step-lbl" id="lbl0">Received</div></div>
+          <div class="tracker-step"><div class="step-dot" id="dot1">🍕</div><div class="step-lbl" id="lbl1">Preparing</div></div>
+          <div class="tracker-step"><div class="step-dot" id="dot2">✅</div><div class="step-lbl" id="lbl2">Ready</div></div>
+          <div class="tracker-step"><div class="step-dot" id="dot3">🎉</div><div class="step-lbl" id="lbl3">Done</div></div>
+        </div>
+        <div class="tracker-msg" id="trackerMsg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="main-content">
+    <div class="cat-tabs">
+      <button class="cat-tab active" onclick="switchTab('pizza',this)"><span class="cat-tab-icon">🍕</span>بيتزا</button>
+      <button class="cat-tab" onclick="switchTab('sandwich',this)"><span class="cat-tab-icon">🥖</span>ساندويش</button>
+      <button class="cat-tab" onclick="switchTab('burger',this)"><span class="cat-tab-icon">🍔</span>بركر</button>
+      <button class="cat-tab" onclick="switchTab('salad',this)"><span class="cat-tab-icon">🥗</span>سلطات</button>
+      <button class="cat-tab" onclick="switchTab('drinks',this)"><span class="cat-tab-icon">🥤</span>مشروبات</button>
+      <button class="cat-tab" onclick="switchTab('extras',this)"><span class="cat-tab-icon">➕</span>إضافات</button>
+      <button class="cat-tab" onclick="switchTab('offers',this)"><span class="cat-tab-icon">🔥</span>عروض</button>
+    </div>
+    <div id="tab-pizza" class="tab-panel active">
+      <div class="pizza-grid" id="pizzaGrid"></div>
+    </div>
+    <div id="tab-sandwich" class="tab-panel">
+      <div class="food-grid" id="sandwichGrid"></div>
+    </div>
+    <div id="tab-burger" class="tab-panel">
+      <div class="food-grid" id="burgerGrid"></div>
+    </div>
+    <div id="tab-salad" class="tab-panel">
+      <div class="food-grid" id="saladGrid"></div>
+    </div>
+    <div id="tab-drinks" class="tab-panel">
+      <div class="section-block" style="padding-top:16px;">
+        <div class="section-label">🥤 Drinks مشروبات</div>
+        <div id="drinksSection"></div>
+      </div>
+    </div>
+    <div id="tab-extras" class="tab-panel">
+      <div class="section-block" style="padding-top:16px;">
+        <div class="section-label">➕ Extra Additions إضافات</div>
+        <div class="extras-row" id="extrasRow"></div>
+      </div>
+    </div>
+    <div id="tab-offers" class="tab-panel">
+      <div style="padding:16px;">
+        <div class="section-label" style="font-size:20px;margin-bottom:16px;">🔥 عروض المطعم — Restaurant Offers</div>
+        <div style="background:linear-gradient(135deg,rgba(232,49,10,.18),rgba(245,200,66,.08));border:2px solid var(--accent);border-radius:16px;padding:16px 18px;margin-bottom:14px;">
+          <div style="font-family:'Playfair Display',serif;font-size:18px;color:var(--text);font-weight:900;margin-bottom:4px;">بيتزا + مشروب</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Any Medium Pizza + Can Drink</div>
+          <span style="color:var(--gold);font-family:'Playfair Display',serif;font-size:22px;font-weight:900;">10,000 IQD</span>
+        </div>
+        <div style="background:linear-gradient(135deg,rgba(245,200,66,.12),rgba(232,49,10,.06));border:2px solid var(--gold);border-radius:16px;padding:16px 18px;margin-bottom:14px;">
+          <div style="font-family:'Playfair Display',serif;font-size:18px;color:var(--text);font-weight:900;margin-bottom:4px;">بيتزا عائلي + سلطة + مشروبات</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Family Pizza + Swedish Salad + 2 Family Drinks</div>
+          <span style="color:var(--gold);font-family:'Playfair Display',serif;font-size:22px;font-weight:900;">21,000 IQD</span>
+        </div>
+        <div style="background:linear-gradient(135deg,rgba(37,211,102,.1),rgba(232,49,10,.06));border:2px solid rgba(37,211,102,.4);border-radius:16px;padding:16px 18px;">
+          <div style="font-family:'Playfair Display',serif;font-size:18px;color:var(--text);font-weight:900;margin-bottom:4px;">ساندويش + مشروب</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Any Sandwich + Can Drink</div>
+          <span style="color:var(--gold);font-family:'Playfair Display',serif;font-size:22px;font-weight:900;">5,000 IQD</span>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:11px;margin-top:14px;">📢 للاستفادة من العروض يرجى إخبار الكاشير عند الطلب</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-right">
+    <div class="order-panel-head">
+      <div class="order-panel-title">🧾 طلبك — Your Order</div>
+    </div>
+    <div class="order-panel-body" id="orderPanelBody">
+      <div class="order-empty" id="orderEmptyMsg">لا يوجد طلب بعد<br><span style="font-size:11px">Select items from the menu</span></div>
+    </div>
+    <div class="order-panel-foot">
+      <textarea class="note-textarea" id="orderNote" placeholder="📝 أي ملاحظات خاصة — Special requests..." rows="2" style="min-height:44px;margin-bottom:10px;"></textarea>
+      <div class="offer-box" id="offerBox"></div>
+      <div class="total-block">
+        <div class="total-row"><span>Subtotal</span><span id="subtotalAmt">0 IQD</span></div>
+        <div class="total-row" id="discountRow" style="display:none;color:#5dba7a;"><span>🔥 Discount</span><span id="discountAmt"></span></div>
+        <div class="total-main-row">
+          <span class="total-lbl">💰 Total</span>
+          <span><span class="total-amount" id="totalAmt">0</span> <span style="font-size:11px;color:var(--muted)">IQD</span></span>
+        </div>
+      </div>
+      <button class="btn-confirm" onclick="openCheckout()">✅ Confirm Order تأكيد الطلب</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal">
+    <h3>💳 طريقة الدفع</h3>
+    <div class="order-summary" id="orderSummary"></div>
+    <div class="modal-btns-grid">
+      <button class="modal-pay-btn" style="background:#333" onclick="payCash()">💵 Cash الدفع كاش</button>
+      <button class="modal-pay-btn" style="background:#00a651" onclick="payQi()">📲 Qi Card</button>
+      <button class="modal-pay-btn" style="background:#0057ff" onclick="payFIB()">💳 FIB Bank</button>
+      <button class="modal-cancel-btn" onclick="closeCheckout()">Cancel إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+var FB_CFG = {
+  apiKey: "AIzaSyAhvlZ4sMfArWR-m7pCSZMKDV3Jh2T3v8o",
+  authDomain: "baltazar-pizzeria.firebaseapp.com",
+  databaseURL: "https://baltazar-pizzeria-default-rtdb.firebaseio.com",
+  projectId: "baltazar-pizzeria",
+  storageBucket: "baltazar-pizzeria.firebasestorage.app",
+  messagingSenderId: "1084908313025",
+  appId: "1:1084908313025:web:dfb639dac9171561cff740"
+};
+
+firebase.initializeApp(FB_CFG);
+var db = firebase.database();
+var ordersRef = db.ref('orders');
+
+// ── STATE ──
+var cart = [];
+var cartIdCounter = 0;
+var runningTotal = 0;
+var MENU = {};
+
+// ── TABS ──
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.cat-tab').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// RENDER MENU WITH SAUCES
+var FREE_SAUCES = ['Baltazar', 'Garlic', 'Spicy', 'Smoky'];
+
+function isBurger(n) {
+  var s = (n || '').toLowerCase();
+  return s.indexOf('burger') !== -1 || s.indexOf('بركر') !== -1;
+}
+
+function buildSauceHtml(item) {
+  if (isBurger(item.name) || isBurger(item.nameAr)) return '';
+  var h = '<div style="margin-top:6px;">'
+    + '<div style="font-size:9px;color:#25D366;font-weight:700;margin-bottom:4px;">FREE SAUCE صلصة مجانية</div>'
+    + '<div style="display:flex;gap:4px;flex-wrap:wrap;">';
+  FREE_SAUCES.forEach(function(s) {
+    h += '<label class="sauce-chip" onclick="toggleSauceChip(this)"><input type="checkbox" data-price="0">' + s + '</label>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
+function toggleSauceChip(lbl) {
+  var cb = lbl.querySelector('input');
+  if (cb.checked) {
+    lbl.style.background = 'rgba(37,211,102,0.2)';
+    lbl.style.borderColor = '#25D366';
+    lbl.style.color = '#25D366';
+  } else {
+    lbl.style.background = '';
+    lbl.style.borderColor = '';
+    lbl.style.color = '';
+  }
+}
+
+function renderPizzaGrid(items) {
+  var grid = document.getElementById('pizzaGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  (items || []).forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'pizza-card';
+    card.setAttribute('data-item-id', item.id);
+    card.setAttribute('data-cat', 'pizza');
+    var imgHtml = item.img
+      ? '<div class="pizza-img-wrap"><img class="pizza-img" src="' + item.img + '" loading="lazy"></div>'
+      : '<div class="pizza-emoji-wrap">' + (item.emoji || '') + '</div>';
+    var pillsHtml = (item.sizes || []).map(function(sz) {
+      return '<div class="size-pill" data-price="' + sz.p + '" onclick="selectSize(this)">'
+        + sz.n + '<span class="size-price">' + sz.p.toLocaleString() + '</span></div>';
+    }).join('');
+    card.innerHTML = imgHtml
+      + '<div class="pizza-body">'
+      + '<div class="pizza-name">' + item.name + '</div>'
+      + '<div class="pizza-name-ar">' + (item.nameAr || '') + '</div>'
+      + '<div class="size-pills">' + pillsHtml + '</div>'
+      + buildSauceHtml(item)
+      + '<div class="pizza-controls-row">'
+      + '<button class="add-to-order-btn" onclick="addToOrder(this)">+ Add to Order</button>'
+      + '</div></div>';
+    grid.appendChild(card);
+  });
+}
+
+function renderFoodGrid(items, gridId, cat) {
+  var grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = '';
+  (items || []).forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'food-card';
+    card.setAttribute('data-type', cat);
+    card.setAttribute('data-item-id', item.id);
+    var firstSize = (item.sizes && item.sizes[0]) ? item.sizes[0] : { n: '', p: 0 };
+    card.setAttribute('data-price', firstSize.p);
+    card.setAttribute('data-size-name', firstSize.n || '');
+    var imgHtml = item.img
+      ? '<div class="food-img-wrap"><img src="' + item.img + '" loading="lazy"></div>'
+      : '<div class="food-emoji-wrap">' + (item.emoji || '') + '</div>';
+    card.innerHTML = imgHtml
+      + '<div class="food-body">'
+      + '<div class="food-name">' + item.name + '</div>'
+      + '<div class="food-name-ar">' + (item.nameAr || '') + '</div>'
+      + '<div class="size-price" style="margin-top:-2px;">' + firstSize.p.toLocaleString() + ' IQD</div>'
+      + buildSauceHtml(item)
+      + '<button class="add-to-order-btn" onclick="addToOrder(this)">+ Add to Order</button>'
+      + '</div>';
+    grid.appendChild(card);
+  });
+}
+
+function renderExtras(items) {
+  var row = document.getElementById('extrasRow');
+  if (!row) return;
+  row.innerHTML = '';
+  (items || []).forEach(function(item) {
+    var price = item.sizes && item.sizes[0] ? item.sizes[0].p : 2000;
+    var lbl = document.createElement('label');
+    lbl.className = 'extra-item';
+    lbl.innerHTML = '<input type="checkbox" data-price="' + price + '" onchange="calculateTotal()">'
+      + '<div class="extra-left">' + (item.emoji || '') + ' ' + item.name + ' - ' + (item.nameAr || '') + '</div>'
+      + '<div class="extra-right"><span class="extra-price-tag">+' + price.toLocaleString() + ' IQD</span>'
+      + '<div class="check-icon">v</div></div>';
+    lbl.addEventListener('click', function() {
+      var cb = lbl.querySelector('input');
+      lbl.classList.toggle('checked', cb.checked);
+      calculateTotal(); updateOrderPanel();
+    });
+    row.appendChild(lbl);
+  });
+}
+
+function renderDrinks(items) {
+  var sec = document.getElementById('drinksSection');
+  if (!sec) return;
+  sec.innerHTML = '';
+  var groups = {};
+  (items || []).forEach(function(item) {
+    var p = item.sizes && item.sizes[0] ? item.sizes[0].p : 500;
+    if (!groups[p]) groups[p] = [];
+    groups[p].push(item);
+  });
+  Object.keys(groups).sort(function(a, b) { return a - b; }).forEach(function(price) {
+    var sub = document.createElement('div');
+    sub.className = 'drinks-subtitle';
+    sub.textContent = parseInt(price) <= 1000
+      ? 'Small Cans - ' + parseInt(price).toLocaleString() + ' IQD'
+      : 'Family Bottles - ' + parseInt(price).toLocaleString() + ' IQD';
+    sec.appendChild(sub);
+    var grid2 = document.createElement('div');
+    grid2.className = 'drinks-grid';
+    groups[price].forEach(function(item) {
+      var div = document.createElement('div');
+      div.className = 'drink-item';
+      div.setAttribute('data-unit-price', price);
+      div.setAttribute('data-drink-name', item.name);
+      div.innerHTML = '<div class="drink-name">' + item.name + '</div>'
+        + '<div class="drink-right"><span class="drink-price">' + parseInt(price).toLocaleString() + '</span>'
+        + '<div class="qty-control">'
+        + '<button class="qty-btn" onclick="changeDrink(this,-1)">-</button>'
+        + '<span class="qty-num drink-qty">0</span>'
+        + '<button class="qty-btn" onclick="changeDrink(this,1)">+</button>'
+        + '</div></div>';
+      grid2.appendChild(div);
+    });
+    sec.appendChild(grid2);
+  });
+}
+
+var DEFMENU = {
+  pizza:[
+    {id:'p0',name:'Baltazar Special',nameAr:'بالتازار الخاصة',img:'https://baltazarerbil.com/order/baltazarpizza1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p1',name:'Paparoni Pizza',nameAr:'ببروني بيتزا',img:'https://baltazarerbil.com/order/paparoni1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p2',name:'Kebab Pizza',nameAr:'بيتزا كباب',img:'https://baltazarerbil.com/order/kebabo1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p3',name:'Chicken Pizza',nameAr:'بيتزا دجاج',img:'https://baltazarerbil.com/order/chickenpizza1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p4',name:'Margarita Pizza',nameAr:'بيتزا مارجريتا',img:'https://baltazarerbil.com/order/margarita4.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:8000},{n:'Family',p:18000}]},
+    {id:'p5',name:'Capricciosa Pizza',nameAr:'بيتزا كابريشوسا',img:'https://baltazarerbil.com/order/Capishosa1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p6',name:'Tonna Pizza',nameAr:'بيتزا تونا',img:'https://baltazarerbil.com/order/tonna1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p7',name:'Africana Pizza',nameAr:'بيتزا افريقية',img:'https://baltazarerbil.com/order/Africana1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p8',name:'Veggie Pizza',nameAr:'بيتزا خضار',img:'https://baltazarerbil.com/order/VeggiePizza3.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p9',name:'4 Season Pizza',nameAr:'بيتزا مواسم',img:'https://baltazarerbil.com/order/4season1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]},
+    {id:'p10',name:'Falafel Pizza',nameAr:'بيتزا فلافل',img:'https://baltazarerbil.com/order/felafelpizza1.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:8000},{n:'Family',p:18000}]},
+    {id:'p11',name:'Choose Your Pizza',nameAr:'بيتزا حسب طلبك',img:'https://baltazarerbil.com/order/youchoose.png',sizes:[{n:'Kids',p:6000},{n:'Medium',p:10000},{n:'Family',p:20000}]}
+  ],
+  sandwich:[
+    {id:'s0',name:'Kebab Pita',nameAr:'كباب بيتا',img:'https://baltazarerbil.com/order/kebabpita2.png',sizes:[{n:'Regular',p:5000}]},
+    {id:'s1',name:'Chicken Pita',nameAr:'دجاج بيتا',img:'https://baltazarerbil.com/order/chickenpita1.png',sizes:[{n:'Regular',p:5000}]},
+    {id:'s2',name:'Kebab Wraps',nameAr:'ملفوف كباب',img:'https://baltazarerbil.com/order/kebabwraps2.png',sizes:[{n:'Regular',p:6000}]},
+    {id:'s3',name:'Chicken Wraps',nameAr:'ملفوف دجاج',img:'https://baltazarerbil.com/order/chickenwraps1.png',sizes:[{n:'Regular',p:6000}]},
+    {id:'s4',name:'Beef Burger',nameAr:'بركر لحم',img:'https://baltazarerbil.com/order/burger.png',sizes:[{n:'Regular',p:5000}]},
+    {id:'s5',name:'Beef Cheese Burger',nameAr:'بركر لحم جبن',img:'https://baltazarerbil.com/order/burgercheese.png',sizes:[{n:'Regular',p:6000}]},
+    {id:'s6',name:'Double Beef Double Cheese',nameAr:'دبل لحم دبل جبن',img:'https://baltazarerbil.com/order/burgercheesedubble.png',sizes:[{n:'Regular',p:10000}]},
+    {id:'s7',name:'Chicken Burger',nameAr:'بركر دجاج',img:'https://baltazarerbil.com/order/chickenburger.png',sizes:[{n:'Regular',p:4000}]},
+    {id:'s8',name:'Chicken Cheese Burger',nameAr:'بركر دجاج جبن',img:'https://baltazarerbil.com/order/chickencheeseburger.png',sizes:[{n:'Regular',p:5000}]},
+    {id:'s9',name:'Double Chicken Double Cheese',nameAr:'دبل دجاج دبل جبن',img:'https://baltazarerbil.com/order/doublebeefdoublecheeseburger.png',sizes:[{n:'Regular',p:8000}]}
+  ],
+  salad:[
+    {id:'sal0',name:'Swedish Kebab Sallad',nameAr:'سلطة كباب',img:'https://baltazarerbil.com/order/kebabsallad.png',sizes:[{n:'Regular',p:6000}]},
+    {id:'sal1',name:'Swedish Chicken Sallad',nameAr:'سلطة دجاج',img:'https://baltazarerbil.com/order/chickensallad.png',sizes:[{n:'Regular',p:6000}]}
+  ],
+  drinks:[
+    {id:'d0',name:'Pepsi',nameAr:'بيبسي',emoji:'',sizes:[{n:'Can',p:500}]},
+    {id:'d1',name:'Mirinda',nameAr:'ميرندا',emoji:'',sizes:[{n:'Can',p:500}]},
+    {id:'d2',name:'7Up',nameAr:'سفن اب',emoji:'',sizes:[{n:'Can',p:500}]},
+    {id:'d3',name:'Family Pepsi',nameAr:'بيبسي عائلي',emoji:'',sizes:[{n:'Bottle',p:1500}]},
+    {id:'d4',name:'Family Mirinda',nameAr:'ميرندا عائلي',emoji:'',sizes:[{n:'Bottle',p:1500}]},
+    {id:'d5',name:'Family 7Up',nameAr:'سفن اب عائلي',emoji:'',sizes:[{n:'Bottle',p:1500}]}
+  ],
+  extras:[
+    {id:'e0',name:'Extra Baltazar Sauce',nameAr:'صلصة بالتزار',emoji:'',sizes:[{n:'',p:2000}]},
+    {id:'e1',name:'Extra Garlic Sauce',nameAr:'صلصة ثومية',emoji:'',sizes:[{n:'',p:2000}]},
+    {id:'e2',name:'Extra Spicy Sauce',nameAr:'صلصة سبايسي',emoji:'',sizes:[{n:'',p:2000}]},
+    {id:'e3',name:'Fries',nameAr:'فنكر',emoji:'',sizes:[{n:'',p:2000}]},
+    {id:'e4',name:'Swedish Pizza Salad',nameAr:'سلطة بيتزا',emoji:'',sizes:[{n:'',p:2000}]}
+  ]
+};
+
+function toArray(v) {
+  // Firebase sometimes returns objects instead of arrays when indices are non-sequential
+  if (!v) return [];
+  if (Array.isArray(v)) return v.filter(Boolean);
+  return Object.values(v).filter(Boolean);
+}
+
+function loadMenu(data) {
+  var hasData = data && (
+    (Array.isArray(data.pizza) && data.pizza.length) ||
+    (!Array.isArray(data.pizza) && data.pizza && Object.keys(data.pizza).length)
+  );
+  var m = hasData ? data : DEFMENU;
+  var sandwichAll = toArray(m.sandwich);
+  // بركر: أصناف تحمل "burger/بركر" ضمن قائمة الساندويش + أي قسم بركر مستقل قادم من فايربيس
+  var sandwichOnly = sandwichAll.filter(function (it) { return !(isBurger(it.name) || isBurger(it.nameAr)); });
+  var burgerFromSandwich = sandwichAll.filter(function (it) { return isBurger(it.name) || isBurger(it.nameAr); });
+  var burgerAll = toArray(m.burger).concat(burgerFromSandwich);
+  renderPizzaGrid(toArray(m.pizza));
+  renderFoodGrid(sandwichOnly, 'sandwichGrid', 'sandwich');
+  renderFoodGrid(burgerAll, 'burgerGrid', 'burger');
+  renderFoodGrid(toArray(m.salad), 'saladGrid', 'salad');
+  renderExtras(toArray(m.extras));
+  renderDrinks(toArray(m.drinks));
+}
+
+loadMenu(DEFMENU);
+db.ref('baltazar/menu').on('value', function(snap) { loadMenu(snap.val()); }, function() {});
+
+// ── CART LOGIC ──
+function selectSize(pill) {
+  var card = pill.closest('.pizza-card,.food-card');
+  var was = pill.classList.contains('chosen');
+  card.querySelectorAll('.size-pill').forEach(function(p) { p.classList.remove('chosen'); });
+  if (!was) { pill.classList.add('chosen'); card.classList.add('active'); }
+  else { card.classList.remove('active'); }
+}
+
+function addToOrder(btn) {
+  var card = btn.closest('.pizza-card,.food-card');
+  var pill = card.querySelector('.size-pill.chosen');
+  var price, sizeName;
+  if (pill) {
+    // بيتزا: يجب اختيار حجم أولاً
+    price = parseInt(pill.getAttribute('data-price')) || 0;
+    sizeName = pill.childNodes[0].textContent.trim();
+  } else if (card.classList.contains('pizza-card')) {
+    showToast('اختر الحجم أولاً');
+    return;
+  } else {
+    // باقي الأقسام: بدون خيار حجم، تُضاف مباشرة بسعرها الوحيد
+    price = parseInt(card.getAttribute('data-price')) || 0;
+    sizeName = card.getAttribute('data-size-name') || '';
+  }
+  var cat = card.getAttribute('data-cat') || card.getAttribute('data-type') || 'pizza';
+  var nameEl = card.querySelector('.pizza-name,.food-name');
+  var nameArEl = card.querySelector('.pizza-name-ar,.food-name-ar');
+  var name = (nameEl ? nameEl.textContent.trim() : '') + (nameArEl ? ' ' + nameArEl.textContent.trim() : '');
+  var sauces = [];
+  card.querySelectorAll('.sauce-chip input:checked').forEach(function(cb) {
+    sauces.push(cb.parentElement.textContent.trim());
+  });
+  cart.push({ id: ++cartIdCounter, name: name.trim(), size: sizeName, price: price, qty: 1, cat: cat, extras: sauces });
+  card.querySelectorAll('.sauce-chip input').forEach(function(cb) {
+    cb.checked = false;
+    cb.parentElement.style.cssText = '';
+  });
+  card.querySelectorAll('.size-pill').forEach(function(p) { p.classList.remove('chosen'); });
+  card.classList.remove('active');
+  btn.textContent = 'Added!';
+  btn.style.background = '#25D366'; btn.style.color = '#fff';
+  setTimeout(function() { btn.textContent = '+ Add to Order'; btn.style.background = ''; btn.style.color = ''; }, 700);
+  calculateTotal();
+  updateOrderPanel();
+}
+
+function removeCartItem(id) {
+  cart = cart.filter(function(i) { return i.id !== id; });
+  calculateTotal();
+  updateOrderPanel();
+}
+
+function changeDrink(btn, delta) {
+  var s = btn.closest('.qty-control').querySelector('.qty-num');
+  var v = parseInt(s.textContent) + delta;
+  if (v < 0) v = 0;
+  if (v > 10) v = 10;
+  s.textContent = v;
+  calculateTotal();
+  updateOrderPanel();
+}
+
+function calculateTotal() {
+  var sub = 0;
+  cart.forEach(function(item) { sub += item.price * item.qty; });
+  document.querySelectorAll('.extra-item input:checked').forEach(function(cb) { sub += parseInt(cb.getAttribute('data-price') || 0); });
+  document.querySelectorAll('.drink-item').forEach(function(item) {
+    var qe = item.querySelector('.drink-qty');
+    if (!qe) return;
+    var q = parseInt(qe.textContent);
+    var u = parseInt(item.getAttribute('data-unit-price') || 500);
+    sub += u * q;
+  });
+  runningTotal = sub;
+  var sa = document.getElementById('subtotalAmt'), ta = document.getElementById('totalAmt');
+  if (sa) sa.textContent = sub.toLocaleString() + ' IQD';
+  if (ta) ta.textContent = sub.toLocaleString();
+}
+
+function updateOrderPanel() {
+  var body = document.getElementById('orderPanelBody');
+  var emptyMsg = document.getElementById('orderEmptyMsg');
+  body.querySelectorAll('.order-line').forEach(function(el) { el.remove(); });
+  var hasItems = false;
+
+  cart.forEach(function(item) {
+    hasItems = true;
+    var d = document.createElement('div');
+    d.className = 'order-line';
+    d.innerHTML = '<div class="ol-qty">' + item.qty + '</div>'
+      + '<div class="ol-name">' + item.name + '<div class="ol-size">' + item.size + '</div>'
+      + ((item.extras && item.extras.length) ? '<div class="ol-size" style="color:#25D366;">' + item.extras.join(', ') + '</div>' : '')
+      + '</div>'
+      + '<div class="ol-price">' + (item.price * item.qty).toLocaleString() + '</div>'
+      + '<button class="ol-remove" onclick="removeCartItem(' + item.id + ')">x</button>';
+    body.appendChild(d);
+  });
+
+  document.querySelectorAll('.extra-item input:checked').forEach(function(cb) {
+    hasItems = true;
+    var label = cb.closest('.extra-item');
+    var lbl = label.querySelector('.extra-left').textContent.trim();
+    var price = parseInt(cb.getAttribute('data-price') || 0);
+    var d = document.createElement('div');
+    d.className = 'order-line';
+    d.innerHTML = '<div class="ol-qty">1</div><div class="ol-name">➕ ' + lbl + '</div><div class="ol-price">' + price.toLocaleString() + '</div><button class="ol-remove">×</button>';
+    var btn = d.querySelector('.ol-remove');
+    btn.onclick = function() { cb.checked = false; label.classList.remove('checked'); calculateTotal(); updateOrderPanel(); };
+    body.appendChild(d);
+  });
+
+  document.querySelectorAll('.drink-item').forEach(function(item) {
+    var qe = item.querySelector('.drink-qty');
+    if (!qe) return;
+    var q = parseInt(qe.textContent);
+    if (!q) return;
+    hasItems = true;
+    var u = parseInt(item.getAttribute('data-unit-price') || 500);
+    var nm = item.getAttribute('data-drink-name') || 'Drink';
+    var d = document.createElement('div');
+    d.className = 'order-line';
+    d.innerHTML = '<div class="ol-qty">' + q + '</div><div class="ol-name">🥤 ' + nm + '</div><div class="ol-price">' + (u * q).toLocaleString() + '</div><button class="ol-remove">×</button>';
+    d.querySelector('.ol-remove').onclick = function() { qe.textContent = '0'; calculateTotal(); updateOrderPanel(); };
+    body.appendChild(d);
+  });
+
+  if (emptyMsg) emptyMsg.style.display = hasItems ? 'none' : 'block';
+}
+
+function buildOrderText() {
+  var table = document.getElementById('tableNo').value || '';
+  var lines = ['🍕 *Baltazar Pizzeria Order*', '─────────────────────'];
+  if (table) { lines.push('🍽️ Table: ' + table); lines.push('─────────────────────'); }
+  var has = false;
+  cart.forEach(function(item) {
+    has = true;
+    var line = item.name + ' - ' + item.size + ' x' + item.qty;
+    if (item.extras && item.extras.length) line += ' [' + item.extras.join(', ') + ']';
+    lines.push(line);
+  });
+  document.querySelectorAll('.extra-item input:checked').forEach(function(cb) {
+    has = true;
+    lines.push('➕ ' + cb.closest('.extra-item').querySelector('.extra-left').textContent.trim());
+  });
+  document.querySelectorAll('.drink-item').forEach(function(item) {
+    var q = parseInt(item.querySelector('.drink-qty').textContent);
+    if (q > 0) { has = true; lines.push('🥤 ' + item.getAttribute('data-drink-name') + ' x' + q); }
+  });
+  if (!has) return null;
+  lines.push('─────────────────────');
+  lines.push('💰 *Total: ' + runningTotal.toLocaleString() + ' IQD*');
+  var note = document.getElementById('orderNote');
+  if (note && note.value.trim()) lines.push('📝 ' + note.value.trim());
+  return lines.join('\n');
+}
+
+function buildOrderObj(pay) {
+  var table = document.getElementById('tableNo').value || '?';
+  var items = [];
+  cart.forEach(function(item) { items.push({ type: item.cat, name: item.name, size: item.size, qty: item.qty, extras: [] }); });
+  document.querySelectorAll('.extra-item input:checked').forEach(function(cb) {
+    items.push({ type: 'extra', name: cb.closest('.extra-item').querySelector('.extra-left').textContent.trim(), qty: 1, extras: [] });
+  });
+  document.querySelectorAll('.drink-item').forEach(function(item) {
+    var q = parseInt(item.querySelector('.drink-qty').textContent);
+    if (q > 0) items.push({ type: 'drink', name: item.getAttribute('data-drink-name'), qty: q, extras: [] });
+  });
+  var note = document.getElementById('orderNote');
+  // type:'tablet' + confirmed:false → الطلب يصل للكاشير فقط بانتظار مراجعته وتأكيده؛
+  // لا يُحتسب بالمبيعات ولا يُرسل للمطبخ إلا بعد تأكيد الكاشير.
+  return { id: Date.now(), type: 'tablet', confirmed: false, table: table, items: items, total: runningTotal, payment: pay, note: note ? note.value.trim() : '', time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), timestamp: Date.now(), status: 'pending' };
+}
+
+function sendToKitchen(obj) {
+  if (!ordersRef) { showToast('Firebase not ready'); return; }
+  var ref = ordersRef.push();
+  obj.id = ref.key; obj.fbKey = ref.key;
+  ref.set(obj).catch(function(e) { showToast('Error: ' + e.message); });
+  updateTracker('pending');
+}
+
+function resetOrder() {
+  cart = [];
+  document.querySelectorAll('.extra-item input:checked').forEach(function(cb) { cb.checked = false; cb.closest('.extra-item').classList.remove('checked'); });
+  document.querySelectorAll('.drink-qty').forEach(function(el) { el.textContent = '0'; });
+  document.querySelectorAll('.size-pill.chosen').forEach(function(p) { p.classList.remove('chosen'); });
+  document.querySelectorAll('.pizza-card.active,.food-card.active').forEach(function(c) { c.classList.remove('active'); });
+  var note = document.getElementById('orderNote');
+  if (note) note.value = '';
+  calculateTotal();
+  updateOrderPanel();
+}
+
+function openCheckout() {
+  var t = buildOrderText();
+  if (!t) { showToast('Please select at least one item'); return; }
+  if (!document.getElementById('tableNo').value) { showToast('اختر طاولتك اولاً'); return; }
+  document.getElementById('orderSummary').textContent = t;
+  document.getElementById('checkoutModal').classList.add('open');
+}
+function closeCheckout() { document.getElementById('checkoutModal').classList.remove('open'); }
+
+function payCash() { sendToKitchen(buildOrderObj('💵 Cash')); closeCheckout(); resetOrder(); showToast('✅ أُرسل طلبك للكاشير — بانتظار التأكيد'); }
+function payQi()   { sendToKitchen(buildOrderObj('📲 Qi Card')); closeCheckout(); resetOrder(); showToast('✅ أُرسل طلبك للكاشير — بانتظار التأكيد'); }
+function payFIB()  { sendToKitchen(buildOrderObj('💳 FIB Bank')); closeCheckout(); resetOrder(); showToast('✅ أُرسل طلبك للكاشير — بانتظار التأكيد'); }
+
+// ── FIREBASE LISTENERS ──
+db.ref('.info/connected').on('value', function(snap) {
+  var on = snap.val() === true;
+  var dot = document.getElementById('fbDot');
+  var lbl = document.getElementById('wsStatus');
+  if (dot) dot.classList.toggle('on', on);
+  if (lbl) { lbl.textContent = on ? '🟢 Connected' : '🔴 Reconnecting...'; lbl.style.color = on ? '#25D366' : '#e8310a'; }
+});
+
+ordersRef.on('child_changed', function(snap) {
+  var order = snap.val();
+  var myTable = document.getElementById('tableNo').value;
+  if (!myTable || String(order.table) !== String(myTable)) return;
+  updateTracker(order.status);
+  var labels = { new: '✅ الكاشير أكّد طلبك!', preparing: '🟡 طلبك قيد التحضير!', ready: '🟢 طلبك جاهز!', done: '✅ شكراً لزيارتكم!' };
+  if (labels[order.status]) showToast(labels[order.status]);
+});
+
+document.getElementById('tablePicker').addEventListener('click', function(e) {
+  var btn = e.target.closest('.table-btn');
+  if (!btn) return;
+  var num = btn.getAttribute('data-table');
+  document.querySelectorAll('.table-btn').forEach(function(b) { b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  document.getElementById('tableNo').value = num;
+  var lbl = document.getElementById('tableSelectedLabel');
+  lbl.textContent = '✅ Table ' + num + ' — تم الاختيار';
+  lbl.classList.add('chosen');
+});
+
+var trackerSteps = ['new', 'preparing', 'ready', 'done'];
+var trackerMsgs = { pending: '🕓 وصل طلبك للكاشير — بانتظار التأكيد', new: '📋 الكاشير أكّد طلبك، وصل للمطبخ!', preparing: '🍕 طلبك قيد التحضير...', ready: '🟢 طلبك جاهز! تفضل', done: '🎉 شكراً لزيارتكم!' };
+var trackerFill = ['0%', '33%', '66%', '100%'];
+
+function updateTracker(status) {
+  var wrap = document.getElementById('trackerWrap');
+  wrap.classList.add('show');
+  document.getElementById('trackerTable').textContent = document.getElementById('tableNo').value || '—';
+  var idx = trackerSteps.indexOf(status);
+  for (var i = 0; i < 4; i++) {
+    var dot = document.getElementById('dot' + i), lbl = document.getElementById('lbl' + i);
+    dot.classList.remove('active', 'done', 'pulse'); lbl.classList.remove('active', 'done');
+    if (i < idx) { dot.classList.add('done'); lbl.classList.add('done'); }
+    else if (i === idx) { dot.classList.add('active'); lbl.classList.add('active'); if (status !== 'done') dot.classList.add('pulse'); }
+  }
+  document.getElementById('trackerLineFill').style.width = trackerFill[idx] || '0%';
+  document.getElementById('trackerMsg').textContent = trackerMsgs[status] || '';
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+document.getElementById('checkoutModal').addEventListener('click', function(e) { if (e.target === this) closeCheckout(); });
+</script>
+</body>
+</html>
